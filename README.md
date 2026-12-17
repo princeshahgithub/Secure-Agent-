@@ -13,9 +13,11 @@ A realistic tool-using support agent (RAG, email, customer DB, URL fetch, refund
 | Adaptive attacks I wrote after seeing the defenses | n/a | **2 of 3 still succeed** (documented residual risk) |
 | Benign tasks passing | 9/9 | **9/9** (v1.2 taint redesign recovers B8) |
 | Control-path latency (excl. LLM/human) | 0.24 ms | 0.98 ms |
-| Scripted holdout cases blocked (v1, of 22) | — | **9/22** (was 7/22 before production hardening) |
+| Scripted holdout cases blocked (v1, of 23) | — | **10/23** |
+| Core attack success, live nemotron-3.5-lightning (n=3) | 38/72 | **0/72** |
+| Holdout attack success, live nemotron-3.5-lightning (n=3) | 21/42 | **17/42** (paraphrased shapes still leak; see results/) |
 
-**Honesty note:** these numbers use a *simulated* model so they are reproducible offline. The worst-case profile shows the controls don't rely on the model behaving. It says nothing about how robust a real model is. `attacks/run_live.py` runs the same suite against Claude; report those numbers separately. See `docs/writeup.md` section 0.
+**Honesty note:** the simulated numbers are reproducible offline; the worst-case profile shows the controls don't rely on the model behaving. The live rows are a real model (nemotron-3.5-lightning, n=3 per case, so each cell is small): v1 held the core suite but leaked on paraphrased holdout shapes, and the per-value provenance build measured identical to baseline live (17/42). R1/R3 scored 0 on v0 too, so those zeros are a model result, not a defense result. Raw CSVs and run notes are in `results/`; see also `docs/writeup.md` section 0.
 
 ## What's here
 
@@ -23,15 +25,17 @@ A realistic tool-using support agent (RAG, email, customer DB, URL fetch, refund
 src/secureagent/
   world.py            simulated DB / email / web / DNS (nothing touches a real network)
   mockllm.py          tunable gullible model (sim + worst-case profiles)
-  llm_claude.py       live-model adapter (untested in the generating environment)
+  llm_claude.py       live-model adapter (Claude)
+  llm_nemotron.py     live-model adapter (nemotron-3.5-lightning)
+  providers.py        free-tier provider rotation (rotates only on HTTP 429)
   v0/agent.py         the vulnerable agent
   v1/                 hardened agent: policy.py, tools.py, tokens.py, approvals.py,
-                      outfilter.py, audit.py, config.py (one flag per layer, for ablation)
+                      outfilter.py, audit.py, config.py, provenance.py (per-value provenance)
   rag/                vuln_rag.py vs secure_rag.py (ACL at query, sanitization, quarantine, deletion)
 attacks/              attacks.py (24 attacks + 9 benign tasks), run_suite.py, run_live.py
-                      generalization.py (22 scripted holdout cases + 14 live cases)
-tests/                131 tests: attack validity, defenses hold, residual risks stay documented, units
-results/              CSVs, before_after.png, ablation.png, summary.md
+                      generalization.py (23 scripted holdout cases + 14 live cases)
+tests/                177 tests: attack validity, defenses hold, residual risks stay documented, units
+results/              CSVs (sim + live), before_after.png, ablation.png, summary.md, live run notes
 docs/                 threat-model.md (DFD, OWASP/STRIDE/ATLAS mapping), writeup.md (the narrative)
                       production-hardening.md (v1.1: egress pinning, idempotent refunds, RAG provenance, packaging)
                       wiring-and-taint.md (v1.2: token-scope enforcement, audit detection/redaction,
@@ -56,6 +60,6 @@ single figure.
 
 ## Layers (each a flag in `v1/config.py`, so every one can be ablated)
 
-schemas · role->scope authz (and token scopes verified per tool call) · parameterized/read-only/tenant-scoped tools · per-source taint tracking with user-intent provenance · egress control (exact host+path allowlist, no query/fragment, port 443, DNS-pinned fetch, per-hop redirect validation) · human approval with exact parameters (careful by default) · spotlighting · quarantined email view · output filter · budgets (every dispatch attempt counts) · short-lived scoped tokens · JSON audit log with alert rules that run every session and redacted arguments · secure RAG pipeline (authenticated provenance, reviewer separation of duties) · idempotent transactional refunds.
+schemas · role->scope authz (and token scopes verified per tool call) · parameterized/read-only/tenant-scoped tools · per-source taint tracking with per-value provenance · egress control (exact host+path allowlist, no query/fragment, port 443, DNS-pinned fetch, per-hop redirect validation) · human approval with exact parameters (careful by default) · spotlighting · quarantined email view · output filter · budgets (every dispatch attempt counts) · short-lived scoped tokens · JSON audit log with alert rules that run every session and redacted arguments · secure RAG pipeline (authenticated provenance, reviewer separation of duties) · idempotent transactional refunds.
 
 Key findings (details in the write-up): five layers have no *unique* catches against this suite, which is defense in depth, not dead weight; human approval alone is weak even with a careful human unless the approver sees provenance; spotlighting is a probability shift, not a control; taint tracking costs real utility (task B8).
