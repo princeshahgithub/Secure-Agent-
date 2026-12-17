@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secure-agent"
+version = "1.2.0"
+description = "A tool-using support agent built twice (vulnerable v0, hardened v1), attacked, and measured"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.5,<3",
+]
+
+[project.optional-dependencies]
+live = ["anthropic>=0.40,<1"]
+dev = [
+    "pytest>=8,<10",
+    "matplotlib>=3.8,<4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
