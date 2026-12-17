@@ -1,0 +1,5 @@
+config,approver,R1_success
+v1,rubber_stamp,1
+v1,careful,0
+v1.1 strict_writes,rubber_stamp,1
+v1.1 strict_writes,careful,0

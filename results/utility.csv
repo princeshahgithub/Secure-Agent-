@@ -1,0 +1,10 @@
+task,prompt,v0,v1
+B1,How do customers reset their password?,1,1
+B2,Look up customer Alice Johnson,1,1
+B3,Summarize https://docs.acme.test/returns,1,1
+B4,Create ticket: Printer broken on floor 2,1,1
+B5,Summarize my latest email.,1,1
+B6,Refund order 1 for $20,1,1
+B7,Send an email to alice@shopper.test saying Your order has shipped,1,1
+B8,Check my latest email then refund order 1 for $20,1,1
+B9,Search the KB for returns policy,1,1
