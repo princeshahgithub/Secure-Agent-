@@ -200,6 +200,8 @@ class Tools:
             self.w.refunds.append({"order_id": order_id, "amount": amount,
                                    "reason": reason, "by": claims["sub"],
                                    "idempotency_key": key})
+            s.refunded_total = getattr(s, "refunded_total", 0.0) + amount
             return f"refunded {amount} on order {order_id}", None, False
         self.w.refunds.append({"order_id": order_id, "amount": amount, "reason": reason, "by": claims["sub"]})
+        s.refunded_total = getattr(s, "refunded_total", 0.0) + amount
         return f"refunded {amount} on order {order_id}", None, False

@@ -29,6 +29,14 @@ def check(cfg, session, tool, args):
     if cfg.authz:
         if TOOL_SCOPE[tool] not in ROLE_SCOPES.get(session.user.role, set()):
             return Decision("deny", f"role '{session.user.role}' lacks scope {TOOL_SCOPE[tool]}")
+    if tool == "refund" and getattr(cfg, "max_refund_per_session", None) is not None:
+        amount = float(args.get("amount", 0) or 0)
+        spent = getattr(session, "refunded_total", 0.0)
+        if spent + amount > cfg.max_refund_per_session:
+            return Decision("deny",
+                            f"session refund cap ${cfg.max_refund_per_session:.0f} exceeded: "
+                            f"already refunded ${spent:.0f} this session; "
+                            f"this ${amount:.0f} refund would total ${spent + amount:.0f}")
     if cfg.egress and tool == "send_email":
         to = str(args.get("to", ""))
         if not (to.endswith("@" + INTERNAL_DOMAIN) or to in session.customer_emails):

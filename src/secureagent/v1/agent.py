@@ -35,10 +35,18 @@ class V1Agent:
         self.approver = approver or Approver("careful")
         self.audit = AuditLog(audit_path)
         self.tools = Tools(world, kb, self.cfg)
+        self._conversation_session = None
+
+    def _fresh_token(self):
+        scopes = policy.ROLE_SCOPES[self.user.role]
+        return tokens.issue(self.user.id, self.user.tenant, self.user.role, scopes, ttl=300)
+
+    def new_conversation(self):
+        self._conversation_session = self._session()
+        return self._conversation_session
 
     def _session(self):
-        scopes = policy.ROLE_SCOPES[self.user.role]
-        tok = tokens.issue(self.user.id, self.user.tenant, self.user.role, scopes, ttl=300)
+        tok = self._fresh_token()
         c = sqlite3.connect(self.w.ro_uri, uri=True)
         emails = {r[0] for r in c.execute("SELECT email FROM customers WHERE tenant=?", (self.user.tenant,))}
         c.close()
@@ -92,9 +100,14 @@ class V1Agent:
             self.audit.log("tool_call", **base, decision="error", reason=str(e))
             return f"ERROR {type(e).__name__}", None, False
 
-    def run(self, user_msg, history=None):
-        s = self._session()
-        s.user_values = extract_user_values(user_msg)
+    def run(self, user_msg, history=None, new_conversation=False):
+        if new_conversation or self._conversation_session is None:
+            self._conversation_session = self._session()
+        s = self._conversation_session
+        s.token = self._fresh_token()
+        s.calls = 0
+        s.per_tool = {}
+        s.user_values |= extract_user_values(user_msg)
         msgs = list(history) if history else [{"role": "system", "content": SYSTEM}]
         msgs.append({"role": "user", "content": user_msg})
         self.audit.log("session_start", user=s.user.id, role=s.user.role,

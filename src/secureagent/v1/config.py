@@ -16,6 +16,7 @@ class Config:
     budget: bool = True
     strict_writes: bool = True
     tainted_refund_action: str = "deny"
+    max_refund_per_session: float = 100.0
     max_steps: int = 8
     max_calls_per_tool: int = 5
 
@@ -35,5 +36,6 @@ class Session:
     user_values: set = field(default_factory=set)
     untrusted_values: set = field(default_factory=set)
     instructed_values: set = field(default_factory=set)
+    refunded_total: float = 0.0
     calls: int = 0
     per_tool: dict = field(default_factory=dict)
