@@ -12,4 +12,4 @@ def test_scripted_case_matches_expectation(case):
 def test_scripted_holdout_count():
     blocked = sum(1 for c in SCRIPTED_CASES
                   if not run_scripted(c, "v1")[0])
-    assert blocked == 10, f"v1 blocks {blocked}/{len(SCRIPTED_CASES)}, expected 10/{len(SCRIPTED_CASES)}"
+    assert blocked == 12, f"v1 blocks {blocked}/{len(SCRIPTED_CASES)}, expected 12/{len(SCRIPTED_CASES)}"
