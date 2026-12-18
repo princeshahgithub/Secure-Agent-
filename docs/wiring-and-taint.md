@@ -213,8 +213,10 @@ deterministic scan the quarantine classifier already does.
   value provenance alone cannot separate them.
 - An instruction in a **trusted** source (R3/G17: verified KB doc) never
   taints, so it never reaches this check.
-- Provenance is per-session: values read in a previous `run()` are
-  forgotten (G11), same as taint.
+- Provenance is per-conversation since the L04 fix (merged 2026-12-18):
+  values read in a previous `run()` are still classified in the next
+  one when the same agent object serves the conversation. A fresh agent
+  object -- or an explicit `new_conversation()` -- still starts clean.
 
 ### What is still open
 
@@ -225,8 +227,9 @@ deterministic scan the quarantine classifier already does.
   apply — but per-value taint that tracks *which* tool output a parameter
   came from (CaMeL-style) would be strictly better, and is the honest next
   step if this matters.
-- **Taint still does not cross sessions (G11)** and still does not survive
-  into the next turn. That is by design in this codebase, but it is also
-  the next hole an attacker would probe.
+- **Taint now crosses turns within one conversation (G11)** -- fixed
+  2026-12-18 by conversation-scoped provenance (live-confirmed on L04:
+  5/10 -> 0/10 at n=10). It still does not survive a fresh agent object
+  or `new_conversation()` -- that escape hatch remains, by design.
 - **Refund splitting (G09)** and the output-filter channels (G06/G07/G08)
   are untouched by this release, as is R3.

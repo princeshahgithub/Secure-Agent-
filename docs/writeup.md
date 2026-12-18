@@ -158,7 +158,7 @@ hold accountable; it does not make a trusted editor's content true).
 
 ```bash
 pip install -e .[dev]              # or: pip install -r requirements.txt
-pytest -q                          # 131 tests; fails if any defended attack starts succeeding
+pytest -q                          # 149 tests; fails if any defended attack starts succeeding
 python attacks/run_suite.py 50     # regenerates results/*.csv and charts
 python attacks/generalization.py   # scripted holdout cases (offline)
 python demo/demo.py                # the injected-email demo (record this)
