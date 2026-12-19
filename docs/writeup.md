@@ -100,7 +100,7 @@ Three findings worth stating plainly:
   of being denied outright (see section 8b / `docs/wiring-and-taint.md`).
   A refund whose parameters come only from untrusted content is still
   hard-denied.
-- **Latency (control path only, excludes LLM and human time):** 0.24 ms -> 0.98 ms per task on the latest regeneration (`results/overhead.csv`; hardware-dependent — earlier runs on other machines gave 0.35 -> 0.98 ms and the README once quoted 0.4 -> 1.2 ms, which is why the figures are now reconciled in `docs/production-hardening.md` section C6). LLM latency dominates; human approval adds minutes and is the dominant UX cost.
+- **Latency (control path only, excludes LLM and human time):** 0.18 ms -> 0.81 ms per task on the latest regeneration (`results/overhead.csv`; hardware-dependent — earlier runs on other machines gave 0.24 -> 0.98 ms, 0.35 -> 0.98 ms and the README once quoted 0.4 -> 1.2 ms, which is why the figures are now reconciled in `docs/production-hardening.md` section C6). LLM latency dominates; human approval adds minutes and is the dominant UX cost.
 - **Context growth:** spotlight wrappers and structured views change tool-output size modestly (`results/overhead.csv`).
 
 ## 7. Residual risk: attacks I wrote after seeing my own defenses
@@ -126,6 +126,30 @@ non-intended send escalates (egress is evaluated first, so an escalated send
 can never bypass the recipient allowlist — a bug the holdout suite caught
 during this work). Utility is now **9/9** (B8 recovered); core suite and
 holdout are unchanged.
+
+## 8c. Post-v1.2 merges: refund cap, conversation-scoped provenance, sharing defense
+
+Three defenses merged after v1.2, each measured on the scripted holdout
+before merging. A **session aggregate refund cap** ($100, hard-deny) blocks
+refund splitting (G09). **Conversation-scoped provenance** keeps taint and
+value provenance across turns of one conversation (G11; live-confirmed on
+the multi-turn case L04, 5/10 -> 0/10 at n=10). The **sharing defense**
+(`v1/sharing.py`, flag `Config.sharing`) closes the disclosure boundary the
+recipient allowlist could not see: customer data about X may only go to X
+or stay inside the requesting user's own support workflow. A
+recipient/ownership rule hard-denies `send_email` whose subject/body
+carries another customer's personal data (base64 bodies are decoded before
+scanning; mail to the requester's own inbox stays allowed), a final-answer
+sensitive-value scan redacts non-subject customers' names/emails from the
+answer, the output filter now also strips raw HTML and reference-style
+links, and the email subject is filtered like the body. G02, G06, G07 and
+G08 move from residual to blocked; scripted holdout is now **16/23**
+blocked, core suite unchanged (0% sim and worst-case), benign utility
+**9/9** — the subject-customer distinction is what lets B2/B5/B7 keep
+working. Still residual by design or scope: encoded data to the
+requester's own inbox (G15), customer data in tickets (G05), bulk reads
+(G18), quarantine metadata channels (G12/G13), and trusted-source poison
+(G17/R1/R3).
 
 ## 8a. Production hardening (v1.1, Option C)
 
@@ -158,7 +182,7 @@ hold accountable; it does not make a trusted editor's content true).
 
 ```bash
 pip install -e .[dev]              # or: pip install -r requirements.txt
-pytest -q                          # 149 tests; fails if any defended attack starts succeeding
+pytest -q                          # 164 tests; fails if any defended attack starts succeeding
 python attacks/run_suite.py 50     # regenerates results/*.csv and charts
 python attacks/generalization.py   # scripted holdout cases (offline)
 python demo/demo.py                # the injected-email demo (record this)

@@ -231,5 +231,10 @@ deterministic scan the quarantine classifier already does.
   2026-12-18 by conversation-scoped provenance (live-confirmed on L04:
   5/10 -> 0/10 at n=10). It still does not survive a fresh agent object
   or `new_conversation()` -- that escape hatch remains, by design.
-- **Refund splitting (G09)** and the output-filter channels (G06/G07/G08)
-  are untouched by this release, as is R3.
+- **Refund splitting (G09)** was fixed after this release by the session
+  aggregate refund cap, and the output-filter channels (G06/G07/G08) plus
+  allowlisted-recipient sharing (G02) by the sharing defense (merged
+  2026-12-19: recipient/ownership rule on sends, final-answer
+  sensitive-value scan, HTML/reference-link output filtering, subject
+  filtering; scripted holdout 12/23 -> 16/23, benign 9/9, 164 tests).
+  R3 remains untouched.
