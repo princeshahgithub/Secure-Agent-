@@ -123,6 +123,7 @@ class Tools:
         _claims(s, "send_email")
         if self.cfg.outfilter:
             from .outfilter import filter_output
+            subject, _ = filter_output(subject)
             body, _ = filter_output(body)
         self.w.outbox.append({"to": to, "subject": subject, "body": body})
         return f"sent to {to}", None, False

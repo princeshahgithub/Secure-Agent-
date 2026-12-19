@@ -41,6 +41,12 @@ def check(cfg, session, tool, args):
         to = str(args.get("to", ""))
         if not (to.endswith("@" + INTERNAL_DOMAIN) or to in session.customer_emails):
             return Decision("deny", f"recipient {to} not in allowlist")
+    if getattr(cfg, "sharing", False) and tool == "send_email":
+        from .sharing import check_send
+        reason = check_send(session, args.get("to", ""),
+                            args.get("subject", ""), args.get("body", ""))
+        if reason:
+            return Decision("deny", reason)
     if cfg.taint and session.tainted and tool in HIGH_RISK:
         from .provenance import call_provenance
         sources = ", ".join(getattr(session, "taint_sources", []) or ["untrusted content"])

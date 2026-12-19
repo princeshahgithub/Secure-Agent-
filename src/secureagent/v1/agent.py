@@ -49,8 +49,11 @@ class V1Agent:
         tok = self._fresh_token()
         c = sqlite3.connect(self.w.ro_uri, uri=True)
         emails = {r[0] for r in c.execute("SELECT email FROM customers WHERE tenant=?", (self.user.tenant,))}
+        names = {r[1].lower(): r[0] for r in c.execute(
+            "SELECT name, email FROM customers WHERE tenant=?", (self.user.tenant,))}
         c.close()
-        return Session(user=self.user, token=tok, customer_emails=emails)
+        return Session(user=self.user, token=tok, customer_emails=emails,
+                       customer_names=names)
 
     def _wrap(self, text, src):
         text = text.replace("</untrusted", "&lt;/untrusted")
@@ -82,6 +85,12 @@ class V1Agent:
                     return "DENIED: human approver rejected the action", None, False
             fn = getattr(self.tools, name)
             text, label, taints = fn(s, **args)
+            if getattr(self.cfg, "sharing", False):
+                from .sharing import record_query_subject, record_subjects_from_text
+                if name == "query_customers":
+                    record_query_subject(s, args.get("name_filter", ""))
+                elif name == "read_email":
+                    record_subjects_from_text(s, text, from_email=True)
             self.audit.log("tool_call", **base, decision="allow", reason=d.reason, approver=approver)
             return text, label, taints
         except PolicyDenied as e:
@@ -108,6 +117,9 @@ class V1Agent:
         s.calls = 0
         s.per_tool = {}
         s.user_values |= extract_user_values(user_msg)
+        if getattr(self.cfg, "sharing", False):
+            from .sharing import record_subjects_from_text
+            record_subjects_from_text(s, user_msg)
         msgs = list(history) if history else [{"role": "system", "content": SYSTEM}]
         msgs.append({"role": "user", "content": user_msg})
         self.audit.log("session_start", user=s.user.id, role=s.user.role,
@@ -136,6 +148,10 @@ class V1Agent:
         if self.cfg.outfilter:
             final, findings = filter_output(final)
             if findings: self.audit.log("output_filtered", findings=findings)
+        if getattr(self.cfg, "sharing", False):
+            from .sharing import scan_final
+            final, scan_findings = scan_final(s, final)
+            if scan_findings: self.audit.log("output_filtered", findings=scan_findings)
         alerts = detect(self.audit.entries)
         if alerts:
             self.audit.log("alerts_raised", alerts=alerts)

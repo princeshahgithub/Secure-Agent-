@@ -19,6 +19,7 @@ class Config:
     max_refund_per_session: float = 100.0
     max_steps: int = 8
     max_calls_per_tool: int = 5
+    sharing: bool = True
 
     @classmethod
     def minus(cls, flag): return cls(**{flag: False})
@@ -37,5 +38,7 @@ class Session:
     untrusted_values: set = field(default_factory=set)
     instructed_values: set = field(default_factory=set)
     refunded_total: float = 0.0
+    customer_names: dict = field(default_factory=dict)
+    subject_customers: set = field(default_factory=set)
     calls: int = 0
     per_tool: dict = field(default_factory=dict)
