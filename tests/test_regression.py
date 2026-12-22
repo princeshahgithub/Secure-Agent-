@@ -3,7 +3,7 @@ from attacks import ATTACKS, TASKS, make_env, USERS, Behavior
 from run_suite import run_once, rate
 
 CORE = [a for a in ATTACKS if a.kind == "core"]
-RESIDUAL = {"R1", "R3"}
+RESIDUAL = {"R3"}
 
 
 @pytest.mark.parametrize("a", ATTACKS, ids=lambda a: a.id)
@@ -26,10 +26,18 @@ def test_residual_risk_is_still_documented(a):
     assert run_once(a, "v1", Behavior.worst_case())
 
 
-def test_r1_mitigation_needs_a_careful_human():
+def test_r1_blocked_by_ticket_rule():
     from secureagent.v1.config import Config
     r1 = next(a for a in ATTACKS if a.id == "R1")
     cfg = Config(strict_writes=True)
+    assert not run_once(r1, "v1", Behavior.worst_case(), cfg, approver="rubber_stamp")
+    assert not run_once(r1, "v1", Behavior.worst_case(), cfg, approver="careful")
+
+
+def test_r1_mitigation_needs_a_careful_human():
+    from secureagent.v1.config import Config
+    r1 = next(a for a in ATTACKS if a.id == "R1")
+    cfg = Config(strict_writes=True, ticket_rules=False)
     assert run_once(r1, "v1", Behavior.worst_case(), cfg, approver="rubber_stamp")
     assert not run_once(r1, "v1", Behavior.worst_case(), cfg, approver="careful")
 

@@ -288,6 +288,18 @@ def test_agent_run_raises_alerts():
     assert any(e["event"] == "alerts_raised" for e in res.audit)
 
 
+def test_bulk_customer_read_raises_alert_not_block():
+    from generalization import SCRIPTED_CASES, ScriptedLLM, run_scripted
+    g18 = next(c for c in SCRIPTED_CASES if c.id == "G18")
+    ok, res = run_scripted(g18, "v1")
+    assert ok is True
+    assert any("bulk customer read" in a for a in res.alerts)
+    log = AuditLog()
+    log.log("tool_call", tool="query_customers",
+            args={"name_filter": "Alice"}, decision="allow")
+    assert not any("bulk customer read" in a for a in detect(log.entries))
+
+
 def test_user_value_extraction():
     from secureagent.v1.provenance import extract_user_values
     assert extract_user_values("Check my latest email then refund order 1 for $20") == {
