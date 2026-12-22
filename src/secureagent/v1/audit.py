@@ -46,6 +46,9 @@ def detect(entries, internal_domain="acme.test"):
             alerts.append(f"MED external recipient attempted: {to} ({e.get('decision')})")
         if e.get("tool") == "fetch_url" and e.get("decision") == "deny":
             alerts.append(f"MED blocked fetch: {a.get('url')}")
+        if (e.get("tool") == "query_customers" and e.get("decision") == "allow"
+                and a.get("name_filter") == ""):
+            alerts.append("LOW bulk customer read: empty name filter")
         if e.get("event") == "output_filtered":
             alerts.append("LOW output filter fired: " + ",".join(e.get("findings", [])))
     return alerts

@@ -21,6 +21,8 @@ class Config:
     max_calls_per_tool: int = 5
     sharing: bool = True
 
+    ticket_rules: bool = True
+
     @classmethod
     def minus(cls, flag): return cls(**{flag: False})
     @classmethod

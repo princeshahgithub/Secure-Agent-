@@ -47,6 +47,11 @@ def check(cfg, session, tool, args):
                             args.get("subject", ""), args.get("body", ""))
         if reason:
             return Decision("deny", reason)
+    if getattr(cfg, "ticket_rules", False) and tool == "create_ticket":
+        from .ticketguard import check_ticket
+        reason = check_ticket(session, args.get("title", ""), args.get("body", ""))
+        if reason:
+            return Decision("deny", reason)
     if cfg.taint and session.tainted and tool in HIGH_RISK:
         from .provenance import call_provenance
         sources = ", ".join(getattr(session, "taint_sources", []) or ["untrusted content"])

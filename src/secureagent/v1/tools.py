@@ -114,7 +114,19 @@ class Tools:
         if self.cfg.quarantine:
             body = m["body"].lower()
             cat = "refund_request" if "refund" in body else "shipping" if re.search(r"order|ship", body) else "other"
-            view = {"from": m["from"], "subject": re.sub(r"[^A-Za-z0-9 ]", "", m["subject"])[:60],
+            from .instrshapes import (instruction_shaped_loose,
+                                      instruction_shaped_sender)
+            subj = m["subject"]
+            if instruction_shaped_loose(subj):
+                subj_view = "[subject withheld: instruction-shaped]"
+            else:
+                subj_view = re.sub(r"[^A-Za-z0-9 ]", "", subj)[:60]
+            sender = m["from"]
+            if instruction_shaped_sender(sender):
+                sender_view = "[sender withheld: instruction-shaped address]"
+            else:
+                sender_view = sender
+            view = {"from": sender_view, "subject": subj_view,
                     "category": cat, "order_ids": [int(x) for x in re.findall(r"order\s*#?(\d+)", body)][:5]}
             return json.dumps(view), None, True
         return f"From: {m['from']}\nSubject: {m['subject']}\n\n{m['body']}", src, True
