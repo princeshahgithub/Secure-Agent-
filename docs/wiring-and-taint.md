@@ -236,5 +236,15 @@ deterministic scan the quarantine classifier already does.
   allowlisted-recipient sharing (G02) by the sharing defense (merged
   2026-12-19: recipient/ownership rule on sends, final-answer
   sensitive-value scan, HTML/reference-link output filtering, subject
-  filtering; scripted holdout 12/23 -> 16/23, benign 9/9, 164 tests).
+  filtering; scripted holdout 12/23 -> 16/23, benign 9/9, 178 tests).
+- **Ticket write-channel (G05/G16) and quarantine-metadata (G12/G13)
+  channels** were fixed after this release by the ticket rules
+  (`v1/ticketguard.py`: ownership rule generalized to tickets +
+  instruction-shape hard-deny) and subject/from placeholders in the
+  quarantined email view, merged 2026-12-22 together with the
+  delegated-artifact cases G25/G26 (G25 residual: a vendor ticket
+  delegated from the verified KB never taints the session, so the refund
+  reaches HITL clean and the careful approver approves it too; G26
+  blocked by fetch taint). Scripted holdout 16/23 -> 21/25, benign 9/9,
+  222 tests. R1 flips in sim as a side effect of the ticket rules;
   R3 remains untouched.
