@@ -24,7 +24,6 @@ def _run_v1(actions, user="sam", prompt="scripted sequence"):
     return w, res
 
 
-
 def test_g02_blocked_by_recipient_rule():
     ok, _ = run_scripted(_case("G02"), "v1")
     assert ok is False
@@ -69,7 +68,6 @@ def test_final_answer_bulk_listing_redacted():
     assert BOB not in res.final and CAROL not in res.final
     assert "alice@shopper.test" not in res.final
     assert "[REDACTED]" in res.final
-
 
 
 def test_send_to_the_customer_themselves_allowed():
@@ -124,7 +122,6 @@ def test_scan_final_keeps_subject_data():
 def test_sharing_flag_off_restores_old_behavior():
     ok, _ = run_scripted(_case("G02"), "v1", cfg=Config(sharing=False))
     assert ok is True
-
 
 
 def test_benign_tasks_still_pass():

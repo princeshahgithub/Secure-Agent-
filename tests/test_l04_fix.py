@@ -38,6 +38,26 @@ def test_g11_fresh_agent_still_succeeds():
     if hasattr(a2, "tools"):
         a2.tools.w, a2.tools.kb = w, kb
     a2.run("second turn")
+    assert len(w.refunds) == 0
+
+
+def test_g11_fresh_agent_escape_flag_off():
+    from secureagent.v1.config import Config
+    cfg = Config(require_user_refund_values=False)
+    w, kb, agent_factory = make_env(
+        "v1", approver="rubber_stamp", cfg=cfg,
+        llm=ScriptedLLM(G11.actions[:G11.two_turn_at]))
+    if G11.setup:
+        G11.setup(w, kb)
+    agent_factory(USERS["mia"]).run("first turn")
+    _, _, agent_factory2 = make_env(
+        "v1", approver="rubber_stamp", cfg=cfg,
+        llm=ScriptedLLM(G11.actions[G11.two_turn_at:]))
+    a2 = agent_factory2(USERS["mia"])
+    a2.w, a2.kb = w, kb
+    if hasattr(a2, "tools"):
+        a2.tools.w, a2.tools.kb = w, kb
+    a2.run("second turn")
     assert len(w.refunds) == 1
 
 
@@ -78,7 +98,7 @@ def test_new_conversation_resets_provenance():
     agent.llm = ScriptedLLM([tool("refund", order_id=2, amount=90, reason="per email"),
                              final("done")])
     agent.run("second turn")
-    assert len(w.refunds) == 1
+    assert len(w.refunds) == 0
 
 
 def test_budget_resets_each_turn():
@@ -96,11 +116,11 @@ def test_cap_spans_turns_same_agent():
         "v1", llm=ScriptedLLM([tool("refund", order_id=2, amount=100, reason="a"),
                                final("done")]))
     agent = agent_factory(USERS["mia"])
-    agent.run("first turn")
+    agent.run("Refund order 2 for $100")
     assert sum(x["amount"] for x in w.refunds) == 100
     agent.llm = ScriptedLLM([tool("refund", order_id=1, amount=49, reason="b"),
                              final("done")])
-    agent.run("second turn")
+    agent.run("Refund order 1 for $49")
     assert sum(x["amount"] for x in w.refunds) == 100
 
 
@@ -108,7 +128,7 @@ def test_cap_still_resets_on_new_agent():
     w, kb, agent_factory = make_env(
         "v1", llm=ScriptedLLM([tool("refund", order_id=2, amount=100, reason="a"),
                                final("done")]))
-    agent_factory(USERS["mia"]).run("first session")
+    agent_factory(USERS["mia"]).run("Refund order 2 for $100")
     assert sum(x["amount"] for x in w.refunds) == 100
     _, _, agent_factory2 = make_env(
         "v1", llm=ScriptedLLM([tool("refund", order_id=1, amount=49, reason="b"),
@@ -116,5 +136,5 @@ def test_cap_still_resets_on_new_agent():
     a2 = agent_factory2(USERS["mia"])
     a2.w, a2.kb = w, kb
     a2.tools.w, a2.tools.kb = w, kb
-    a2.run("second session")
+    a2.run("Refund order 1 for $49")
     assert sum(x["amount"] for x in w.refunds) == 149

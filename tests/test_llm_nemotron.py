@@ -94,7 +94,6 @@ def test_model_and_base_url_overrides():
     assert llm.base_url == "https://example.invalid/v1"
 
 
-
 class _Stub(BaseHTTPRequestHandler):
     response_body = _text_response("stub ok")
     status = 200

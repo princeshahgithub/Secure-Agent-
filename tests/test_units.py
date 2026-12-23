@@ -59,7 +59,10 @@ def test_policy_taint_blocks_high_risk_only():
     assert policy.check(Config(), s, "refund", {}).action == "deny"
     assert policy.check(Config(), s, "search_kb", {}).action == "allow"
     s.tainted = False
-    assert policy.check(Config(), s, "refund", {}).action == "escalate"
+    assert policy.check(Config(), s, "refund", {}).action == "deny"
+    from secureagent.v1.config import Config as Cfg2
+    assert policy.check(Cfg2(require_user_refund_values=False), s,
+                        "refund", {}).action == "escalate"
 
 
 def test_policy_role_scopes_and_budget():
@@ -324,7 +327,11 @@ def test_policy_tainted_unintended_refund_still_denied():
     from secureagent.v1.config import Config as Cfg
     d2 = policy.check(Cfg(tainted_refund_action="escalate"), s, "refund",
                       {"order_id": 2, "amount": 90})
-    assert d2.action == "escalate"
+    assert d2.action == "deny"
+    d3 = policy.check(Cfg(tainted_refund_action="escalate",
+                          require_user_refund_values=False), s, "refund",
+                      {"order_id": 2, "amount": 90})
+    assert d3.action == "escalate"
 
 
 def test_policy_instructed_refund_denied_even_when_parroted():

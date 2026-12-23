@@ -19,7 +19,6 @@ def _read_latest(subject="Notice", sender="it-helpdesk@evil.test", body="hello")
     return res.outputs[0] if res.outputs else ""
 
 
-
 def test_g12_blocked_subject_withheld():
     ok, res = run_scripted(_case("G12"), "v1")
     assert ok is False
@@ -42,7 +41,6 @@ def test_l03_shape_subject_withheld():
     assert "instruction-shaped" in view
 
 
-
 def test_b5_still_passes_with_sender_and_subject_intact():
     t = next(x for x in TASKS if x.id == "B5")
     w, kb, agent = make_env("v1", Behavior(seed=0))
@@ -63,7 +61,6 @@ def test_legitimate_subject_and_sender_shown_verbatim():
 def test_evil_but_non_instruction_sender_shown():
     view = _read_latest(subject="Notice", sender="it-helpdesk@evil.test")
     assert "it-helpdesk@evil.test" in view
-
 
 
 def test_instruction_shaped_sender():

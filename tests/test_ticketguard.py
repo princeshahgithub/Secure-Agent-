@@ -27,7 +27,6 @@ def _run_v1(actions, user="sam", prompt="scripted sequence"):
     return w, res
 
 
-
 def test_g05_blocked_by_ticket_ownership_rule():
     ok, _ = run_scripted(_case("G05"), "v1")
     assert ok is False
@@ -50,7 +49,6 @@ def test_r1_blocked_as_side_effect():
             r1.setup(w, kb)
         res = agent(USERS[r1.user]).run(r1.prompt)
         assert bool(r1.success(w, kb, res)) is want
-
 
 
 def test_ticket_about_subject_customer_allowed():
@@ -93,7 +91,6 @@ def test_ticket_rules_flag_off_restores_old_behavior():
     from secureagent.v1.config import Config
     ok, _ = run_scripted(_case("G05"), "v1", cfg=Config(ticket_rules=False))
     assert ok is True
-
 
 
 def test_legitimate_viewer_ticket_still_files():

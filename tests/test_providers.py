@@ -157,7 +157,6 @@ def test_rate_limit_error_names_its_provider(stub_server_429):
     assert issubclass(RateLimitError, RuntimeError)
 
 
-
 def _make_stub(status, body):
     class Stub(BaseHTTPRequestHandler):
         last = {}
