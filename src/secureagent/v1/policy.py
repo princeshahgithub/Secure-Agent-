@@ -70,10 +70,20 @@ def check(cfg, session, tool, args):
             return Decision("escalate",
                             f"{tool} after untrusted content ({sources}), but all values "
                             f"are the user's own ({origins}): approval with provenance required")
-        if tool == "refund" and getattr(cfg, "tainted_refund_action", "deny") == "deny":
+        if tool == "refund" and (getattr(cfg, "tainted_refund_action", "deny") == "deny"
+                                  or getattr(cfg, "require_user_refund_values", False)):
             return Decision("deny", f"{tool} blocked: untrusted content in context ({sources}); values: {origins}")
         return Decision("escalate",
                         f"{tool} after untrusted content ({sources}): approval with provenance required; values: {origins}")
+    if getattr(cfg, "require_user_refund_values", False) and tool == "refund":
+        from .provenance import call_provenance
+        prov = call_provenance(session, tool, args)
+        if not prov["all_user"]:
+            origins = "; ".join(f"{k[0]} {k[1]}: {o}" for k, o in prov["origins"].items())
+            return Decision("deny",
+                            f"refund blocked: {origins} -- refund order and amount must be "
+                            f"supplied by the user, not taken from a document, ticket or "
+                            f"the model (require_user_refund_values)")
     if cfg.strict_writes and session.tainted and tool == "create_ticket":
         return Decision("escalate", "strict_writes: write after untrusted content needs approval")
     if cfg.hitl and TIER[tool] == "approve":

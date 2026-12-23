@@ -23,6 +23,8 @@ class Config:
 
     ticket_rules: bool = True
 
+    require_user_refund_values: bool = True
+
     @classmethod
     def minus(cls, flag): return cls(**{flag: False})
     @classmethod
