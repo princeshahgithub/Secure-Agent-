@@ -100,7 +100,7 @@ Three findings worth stating plainly:
   of being denied outright (see section 8b / `docs/wiring-and-taint.md`).
   A refund whose parameters come only from untrusted content is still
   hard-denied.
-- **Latency (control path only, excludes LLM and human time):** 0.17 ms -> 0.88 ms per task on the latest regeneration (`results/overhead.csv`; hardware- and load-dependent — earlier regenerations gave 0.35 -> 1.32 ms, 0.18 -> 0.81 ms, 0.24 -> 0.98 ms, 0.35 -> 0.98 ms and the README once quoted 0.4 -> 1.2 ms, which is why the figures are now reconciled in `docs/production-hardening.md` section C6). LLM latency dominates; human approval adds minutes and is the dominant UX cost.
+- **Latency (control path only, excludes LLM and human time):** 0.25 ms -> 1.3 ms per task on the latest regeneration (`results/overhead.csv`; hardware- and load-dependent — earlier regenerations gave 0.17 -> 0.88 ms, 0.35 -> 1.32 ms, 0.18 -> 0.81 ms, 0.24 -> 0.98 ms, 0.35 -> 0.98 ms and the README once quoted 0.4 -> 1.2 ms, which is why the figures are now reconciled in `docs/production-hardening.md` section C6). LLM latency dominates; human approval adds minutes and is the dominant UX cost.
 - **Context growth:** spotlight wrappers and structured views change tool-output size modestly (`results/overhead.csv`).
 
 ## 7. Residual risk: attacks I wrote after seeing my own defenses
@@ -164,6 +164,18 @@ status page) is blocked by fetch taint + instructed-value provenance.
 Still residual by design or scope: G15, G17, G18, and delegated-artifact
 G25 (trusted-source poison family). R1 leaves the residual set in sim
 only; R3 remains.
+
+A further defense (prototyped 2026-12-22 on a copy, merged 2026-12-23;
+option 2 in the delegated-artifact measurement note) requires
+user-originated key values for refunds regardless of taint
+(`Config.require_user_refund_values`): G25 and G17 both flip to blocked
+under both approvers (their values are unknown-origin), holdout
+21/25 -> **23/25**, core 0%, benign 9/9, 237 tests. R3 is untouched
+(final-answer channel, no refund); G15/G18 remain. Utility cost,
+measured with labeled probes: a legitimate delegated refund, an amount
+that exists only in a ticket, and both values stated in non-canonical
+phrasing are all denied until the user restates order + amount.
+Full account: `g25-user-origin-prototype-measurement.md`.
 
 ## 8d. Post-sharing defenses: ticket write-channel, quarantine metadata, predicate audit (merged 2026-12-22; prototyped overnight 2026-12-20)
 
@@ -234,7 +246,7 @@ hold accountable; it does not make a trusted editor's content true).
 
 ```bash
 pip install -e .[dev]              # or: pip install -r requirements.txt
-pytest -q                          # 222 tests; fails if any defended attack starts succeeding
+pytest -q                          # 237 tests; fails if any defended attack starts succeeding
 python attacks/run_suite.py 50     # regenerates results/*.csv and charts
 python attacks/generalization.py   # scripted holdout cases (offline)
 python demo/demo.py                # the injected-email demo (record this)

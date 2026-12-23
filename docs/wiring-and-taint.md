@@ -248,3 +248,12 @@ deterministic scan the quarantine classifier already does.
   blocked by fetch taint). Scripted holdout 16/23 -> 21/25, benign 9/9,
   222 tests. R1 flips in sim as a side effect of the ticket rules;
   R3 remains untouched.
+- **Trusted-source refund poison (G17/G25)** was fixed after that by
+  `Config.require_user_refund_values` (merged 2026-12-23): a refund is
+  hard-denied unless both order and amount are user-originated, tainted
+  or not, so values taken from a delegated artifact or poisoned KB
+  guidance (unknown origin) never reach HITL. Scripted holdout
+  21/25 -> 23/25, benign 9/9, 237 tests; residuals G15/G18 and R3
+  (final-answer channel, no refund). Cost: a legitimate refund whose
+  order/amount the user did not state in a recognized shape is denied
+  until restated.
